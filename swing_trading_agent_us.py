@@ -8,6 +8,7 @@ import csv
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 # =========================================
 # SETTINGS
@@ -20,6 +21,9 @@ MAX_ATR_STOP      = 3.0
 MIN_ATR_STOP      = 2.5           # stop never closer than 2.5x ATR — tighter stops got shaken out by normal noise
 MAX_POSITION_PCT  = 0.15          # max 15% of account per trade
 SCORE_THRESHOLD   = 22
+# Score bar raised in weaker markets (on top of smaller size), as in the India agent
+REGIME_THRESHOLD_BUMP = {"bull": 0, "caution": 3, "bear": 5}
+REGIME_BREADTH_FLOOR  = {"bull": 40, "caution": 40, "bear": 15}   # % of S&P sample above EMA50
 TOP_PICKS         = 5
 MAX_PER_SECTOR    = 2
 
@@ -39,7 +43,36 @@ MAX_SECTOR_HEAT     = 0.20        # max 20% of account in any one sector
 TELEGRAM_TOKEN    = os.environ.get("TELEGRAM_TOKEN", "")
 CHAT_ID           = os.environ.get("CHAT_ID", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-CLAUDE_MODEL      = "claude-haiku-4-5-20251001"   # fast + cheap for daily scans; swap to claude-sonnet-4-6 for deeper reasoning
+CLAUDE_MODEL      = "claude-opus-5-5"
+CLAUDE_EFFORT     = "high"
+
+# Entry is the live price, scored on completed daily bars. Skip a signal whose live price
+# has already run this far above the signal close, or fallen this far below it.
+MAX_CHASE_PCT     = 0.03
+MAX_FADE_PCT      = 0.04
+ET                = ZoneInfo("America/New_York")
+US_CLOSE_ET       = (16, 0)       # a daily bar is complete after this time
+
+# =========================================
+# COMPLETED DAILY BARS
+# =========================================
+
+def completed_bars(df):
+    """
+    Return (bars, live_bar). During market hours yfinance's last daily row is today's
+    unfinished bar: its volume covers only part of the session, so relative volume,
+    candle shape and breakouts measured on it are wrong. Score on completed bars only;
+    live_bar (or None) still gives the current price and today's low.
+    """
+    if df is None or df.empty:
+        return df, None
+    now  = datetime.now(ET)
+    last = pd.Timestamp(df.index[-1])
+    last_date = (last.tz_convert(ET) if last.tzinfo else last).date()
+    session_over = (now.hour, now.minute) >= US_CLOSE_ET
+    if last_date == now.date() and not session_over:
+        return df.iloc[:-1], df.iloc[-1]
+    return df, None
 
 # =========================================
 # TELEGRAM
@@ -223,7 +256,7 @@ def get_market_breadth():
             df = frames.get(sym)
             if df is None or df.empty:
                 continue
-            df = df.dropna()
+            df, _ = completed_bars(df.dropna())
             if df.empty or len(df) < 50:
                 continue
             df['EMA50'] = ta.trend.ema_indicator(df['Close'], window=50)
@@ -278,7 +311,7 @@ def get_sector_rotation():
             df = etf_frames.get(etf)
             if df is None or df.empty:
                 continue
-            df = df.dropna()
+            df, _ = completed_bars(df.dropna())   # partial-day volume would skew vol_trend
             if df.empty or len(df) < 21:
                 continue
             ret_1d = float(df['Close'].pct_change(1).iloc[-1])
@@ -387,12 +420,25 @@ def passes_fundamental_filter(symbol):
 # MARKET TREND
 # =========================================
 
-def market_is_bullish():
-    df = yf.download("^GSPC", period="1y", interval="1d", progress=False)
+def get_market_regime():
+    """
+    Returns (regime, label, risk_multiplier), as in the India agent:
+      'bull'    — S&P above EMA50 + EMA200 → full size
+      'caution' — above EMA200 only        → half size, higher score bar
+      'bear'    — below EMA200             → quarter size, highest score bar; the
+                                             sector-strength check (sector ETF above
+                                             its EMA200) leaves only sectors with
+                                             their own uptrend.
+    This used to be a yes/no "cash only" switch, which stopped all scanning whenever
+    the S&P dipped under its EMA50 (no signals at all from mid-Nov 2026) and missed
+    sectors still trending on their own.
+    """
+    df = yf.download("^GSPC", period="2y", interval="1d", progress=False)
     df = df.dropna()
     df.columns = df.columns.get_level_values(0)
+    df, _ = completed_bars(df)
     if df.empty:
-        return False
+        return 'bear', 'Data error', 0
     df['EMA50']  = ta.trend.ema_indicator(df['Close'], window=50)
     df['EMA200'] = ta.trend.ema_indicator(df['Close'], window=200)
     latest = df.iloc[-1]
@@ -400,7 +446,11 @@ def market_is_bullish():
     e50    = float(latest['EMA50'])
     e200   = float(latest['EMA200'])
     print(f"S&P: {close:.0f} | EMA50: {e50:.0f} | EMA200: {e200:.0f}")
-    return close > e50 and close > e200
+    if close > e50 and close > e200:
+        return 'bull',    "Bullish (above EMA50 + EMA200)", 1.0
+    if close > e200:
+        return 'caution', "Caution (below EMA50, above EMA200) — half size", 0.5
+    return 'bear',        "Bear market (below EMA200) — sector leaders only, ¼ size", 0.25
 
 # =========================================
 # SECTOR STRENGTH (long-term)
@@ -411,6 +461,7 @@ def sector_is_strong(etf_symbol):
         df = yf.download(etf_symbol, period="1y", interval="1d", progress=False)
         df = df.dropna()
         df.columns = df.columns.get_level_values(0)
+        df, _ = completed_bars(df)
         if df.empty:
             return True
         df['EMA200'] = ta.trend.ema_indicator(df['Close'], window=200)
@@ -446,9 +497,11 @@ def is_near_earnings(symbol, days=12):
             if 'Earnings Date' not in cal.index:
                 return False
             earn_date = pd.Timestamp(cal.loc['Earnings Date'].iloc[0]).date()
-        diff = abs((earn_date - datetime.now().date()).days)
-        if diff <= days:
-            print(f"⚠️ {symbol} earnings in {diff} days — skip")
+        # Look ahead only. A result already out is a known event, and post-earnings
+        # moves are some of the best swing setups; the old abs() skipped them for 12 days.
+        days_until = (earn_date - datetime.now(ET).date()).days
+        if 0 <= days_until <= days:
+            print(f"⚠️ {symbol} earnings in {days_until} days — skip")
             return True
         return False
     except Exception as e:
@@ -528,6 +581,7 @@ def get_news_sentiment(symbol):
 def passes_15min_check(symbol, daily_entry):
     """
     Confirm the daily setup is still valid on the 15-min chart.
+    `daily_entry` is the signal (last completed) close, so drift measures the move since it.
     Checks: price proximity, MACD direction, RSI range, volume.
     Returns (passed: bool, reason: str).
     Fail-open: returns (True, 'Data unavailable') on any error.
@@ -1002,7 +1056,8 @@ def check_held_positions():
 # MAIN TECHNICAL SCANNER
 # =========================================
 
-def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map, risk_pct=RISK_PER_TRADE):
+def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map, risk_pct=RISK_PER_TRADE,
+                threshold=SCORE_THRESHOLD):
     # `df` is now a pre-fetched, per-symbol OHLCV frame sliced out of a single batched
     # universe download (see batch_download()/run_agent()) instead of a fresh
     # individual yf.download() call per stock — the main perf change for the
@@ -1010,12 +1065,21 @@ def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map,
     try:
         if df is None or df.empty or len(df) < 250:
             return None
-        df = df.dropna()
+        df, live_bar = completed_bars(df.dropna())
         if df.empty or len(df) < 250:
             return None
+        df = df.copy()   # indicator columns are added below; don't write into the batch frame
 
-        price = float(df['Close'].iloc[-1])
+        signal_close = float(df['Close'].iloc[-1])
+        live_price   = float(live_bar['Close']) if live_bar is not None else signal_close
+        price = live_price
         if price < 5.0:
+            return None
+
+        # The setup is judged on the last completed bar; skip it if the live price has
+        # already run away from that close (chasing) or broken down from it.
+        drift = (live_price - signal_close) / signal_close
+        if drift > MAX_CHASE_PCT or drift < -MAX_FADE_PCT:
             return None
 
         avg_dv = float(df['Close'].iloc[-20:].mean() * df['Volume'].iloc[-20:].mean())
@@ -1197,10 +1261,11 @@ def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map,
         # from the EMA-stack and RS scoring to be valid. Lowering their bar by 4
         # points (22 → 18) catches early-stage breakouts that haven't yet built a
         # clean EMA stack but have the volume and price proof.
+        # `threshold` is SCORE_THRESHOLD plus the market-regime bump (see run_agent).
         if setup_type in ("Volume Breakout", "ATH Breakout", "Squeeze Breakout"):
-            effective_threshold = SCORE_THRESHOLD - 4
+            effective_threshold = threshold - 4
         else:
-            effective_threshold = SCORE_THRESHOLD
+            effective_threshold = threshold
 
         # Momentum alert: high-volume breakout near 52w high with a minimum sanity
         # score — flagged even if it doesn't reach the effective_threshold. Sent as
@@ -1217,9 +1282,12 @@ def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map,
             return None
 
         # ---- POSITION SIZING ----
-        entry          = float(latest['Close'])
+        # Entry at the live price; the stop also respects today's low so far.
+        entry          = live_price
         atr            = float(latest['ATR'])
         ten_bar_low    = float(df['Low'].iloc[-10:].min())
+        if live_bar is not None:
+            ten_bar_low = min(ten_bar_low, float(live_bar['Low']))
         atr_stop       = entry - (MAX_ATR_STOP * atr)
         stop           = min(max(ten_bar_low, atr_stop), entry - MIN_ATR_STOP * atr)
         risk           = entry - stop
@@ -1280,6 +1348,7 @@ def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map,
             "Move3d":     f"{move_3d:+.1%}",
             "MomentumAlert": is_momentum_alert and score < effective_threshold,
             "Entry":    round(entry, 2),
+            "SignalClose": round(signal_close, 2),
             "Stop":     round(float(stop), 2),
             "Target":   round(float(target), 2),
             "Size":     size,
@@ -1361,13 +1430,23 @@ sector_map = {
 # SIGNAL PERFORMANCE (reads trade_log.csv)
 # =========================================
 
+def _r_multiple(rows):
+    """R of each closed row from its prices: (exit - entry) / (entry - stop)."""
+    entry = pd.to_numeric(rows["entry"], errors="coerce")
+    stop  = pd.to_numeric(rows["stop"], errors="coerce")
+    exitp = pd.to_numeric(rows["exit_price"], errors="coerce")
+    risk  = (entry - stop).where(lambda r: r > 0)
+    return (exitp - entry) / risk
+
+
 def get_recent_performance(n_days: int = 60) -> dict:
     """
     Read trade_log.csv and compute signal quality stats for the last n_days.
 
     Logs every signal the bot generated — not only the trades the user took.
-    This measures the screener's accuracy, which Claude uses to weight setups
-    (e.g. "ATH Breakout has 70% win rate lately, EMA Pullback only 40%").
+    This measures the screener's accuracy, which Claude uses to weight setups.
+    Reports win rate and average R (profit / initial risk), since a win rate alone
+    hides how big the wins and losses are.
     """
     path = Path(TRADE_LOG_FILE)
     if not path.exists():
@@ -1383,6 +1462,7 @@ def get_recent_performance(n_days: int = 60) -> dict:
         closed  = recent[recent["outcome"].isin(["TARGET HIT", "STOPPED", "EXPIRED"])].copy()
         # A win is any signal that closed in profit, including ones that expired above entry
         closed["won"] = pd.to_numeric(closed["pnl_pct"], errors="coerce").fillna(0) > 0
+        closed["R"]   = _r_multiple(closed)
         # Momentum Dip signals (Sep–Oct 2026) used a different exit, so they don't reflect this scanner
         closed  = closed[closed["setup"] != "Momentum Dip"]
         # Older logs re-logged the same open signal each run; those copies all close on
@@ -1392,10 +1472,12 @@ def get_recent_performance(n_days: int = 60) -> dict:
         def stats(rows):
             total = len(rows)
             wins  = int(rows["won"].sum())
+            r     = rows["R"].dropna()
             return {
                 "trades":   total,
                 "wins":     wins,
                 "win_rate": round(wins / total, 2) if total > 0 else None,
+                "avg_r":    round(float(r.mean()), 2) if len(r) else None,
             }
 
         by_setup  = {g: stats(gdf) for g, gdf in closed.groupby("setup")  if len(gdf) >= MIN_PERF_SAMPLE}
@@ -1403,8 +1485,8 @@ def get_recent_performance(n_days: int = 60) -> dict:
 
         last5  = closed.sort_values("outcome_date").tail(5)
         streak = " → ".join(
-            "✅W" if w else "❌L"
-            for w in last5["won"]
+            f"{r:+.1f}R" if pd.notna(r) else ("✅W" if w else "❌L")
+            for r, w in zip(last5["R"], last5["won"])
         ) if not last5.empty else "No closed trades yet"
 
         return {
@@ -1424,6 +1506,43 @@ def get_recent_performance(n_days: int = 60) -> dict:
 # CLAUDE REASONING LAYER
 # =========================================
 
+CLAUDE_OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "market_read": {"type": "string"},
+        "picks": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "symbol":     {"type": "string"},
+                    "conviction": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "reason":     {"type": "string"},
+                },
+                "required": ["symbol", "conviction", "reason"],
+                "additionalProperties": False,
+            },
+        },
+        "skip": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "symbol": {"type": "string"},
+                    "reason": {"type": "string"},
+                },
+                "required": ["symbol", "reason"],
+                "additionalProperties": False,
+            },
+        },
+        "overall_confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+        "confidence_reason":  {"type": "string"},
+    },
+    "required": ["market_read", "picks", "skip", "overall_confidence", "confidence_reason"],
+    "additionalProperties": False,
+}
+
+
 def claude_reason(candidates: list, market_ctx: dict, perf: dict) -> dict:
     """
     Send candidates + market context + recent signal performance to Claude.
@@ -1431,7 +1550,7 @@ def claude_reason(candidates: list, market_ctx: dict, perf: dict) -> dict:
     one-paragraph market read. Returns a parsed dict; empty dict on failure.
 
     The user won't take every alert — Claude's job is to help them prioritise
-    and to explain the 'why' using actual recent win-rate data from trade_log.
+    and to explain the 'why' using actual recent results from trade_log.
     """
     if not ANTHROPIC_API_KEY:
         print("  ⚠️ ANTHROPIC_API_KEY not set — skipping Claude reasoning")
@@ -1444,26 +1563,24 @@ def claude_reason(candidates: list, market_ctx: dict, perf: dict) -> dict:
         return {}
 
     # ---- Build performance context string ----
+    def fmt(v):
+        avg = f"{v['avg_r']:+.2f}R avg, " if v.get("avg_r") is not None else ""
+        return f"{avg}{int(v['win_rate']*100)}% closed in profit ({v['wins']}/{v['trades']})"
+
     perf_lines = []
     if perf:
         overall = perf.get("overall", {})
-        wr      = overall.get("win_rate")
-        n       = overall.get("trades", 0)
         perf_lines.append(
-            f"Overall win rate (last {perf.get('window_days', 60)}d): "
-            + (f"{int(wr*100)}% across {n} closed signals" if wr is not None else "Not enough data yet")
+            f"Overall (last {perf.get('window_days', 60)}d): "
+            + (fmt(overall) if overall.get("win_rate") is not None else "Not enough data yet")
         )
-        by_setup = perf.get("by_setup", {})
-        if by_setup:
-            perf_lines.append("Win rate by setup type:")
-            for s, v in sorted(by_setup.items(), key=lambda x: -(x[1].get("win_rate") or 0)):
-                perf_lines.append(f"  {s}: {int(v['win_rate']*100)}% ({v['wins']}/{v['trades']})")
-        by_sector = perf.get("by_sector", {})
-        if by_sector:
-            perf_lines.append("Win rate by sector:")
-            for s, v in sorted(by_sector.items(), key=lambda x: -(x[1].get("win_rate") or 0)):
-                perf_lines.append(f"  {s}: {int(v['win_rate']*100)}% ({v['wins']}/{v['trades']})")
-        perf_lines.append(f"Recent streak (last 5 closed): {perf.get('recent_streak', 'N/A')}")
+        for grp_name, grp_data in [("setup type", perf.get("by_setup", {})),
+                                    ("sector",     perf.get("by_sector", {}))]:
+            if grp_data:
+                perf_lines.append(f"By {grp_name}:")
+                for s, v in sorted(grp_data.items(), key=lambda x: -(x[1].get("avg_r") or 0)):
+                    perf_lines.append(f"  {s}: {fmt(v)}")
+        perf_lines.append(f"Last 5 closed: {perf.get('recent_streak', 'N/A')}")
 
     # ---- Build candidates string ----
     cand_lines = []
@@ -1478,8 +1595,10 @@ def claude_reason(candidates: list, market_ctx: dict, perf: dict) -> dict:
         )
 
     prompt = f"""You are a professional swing trading analyst reviewing today's scan for US stocks.
-The user will review these alerts and decide which trades to actually take — they do NOT enter every signal.
-Your job: help them prioritise and explain the WHY using the performance data below.
+The user reviews these alerts and decides which trades to actually take; they do not enter every signal.
+Your job is to help them prioritise and explain why, using the performance data below.
+
+Each signal's plan: stop at least {MIN_ATR_STOP}x ATR below entry, target {RR_RATIO}R, closed after {MAX_HOLD_DAYS} days.
 
 MARKET CONDITIONS:
 - S&P 500  : {market_ctx.get('regime', 'Bullish')}
@@ -1487,56 +1606,58 @@ MARKET CONDITIONS:
 - Breadth  : {market_ctx.get('breadth_label', 'N/A')} ({market_ctx.get('breadth', 'N/A')}% above EMA50)
 - Hot sectors: {market_ctx.get('hot_str', 'None')}
 
-RECENT SIGNAL PERFORMANCE (measures screener accuracy, not user P&L; unique signals only,
-setups/sectors with fewer than {MIN_PERF_SAMPLE} closed signals are omitted as too small to judge):
+RECENT SIGNAL PERFORMANCE (screener results, not the user's P&L; unique signals; R = profit divided by
+the initial risk; setups/sectors with fewer than {MIN_PERF_SAMPLE} closed signals are left out as too small to judge):
 {chr(10).join(perf_lines) if perf_lines else 'No performance data yet — first scan.'}
 
-TODAY'S CANDIDATES ({len(candidates)} stocks, ranked by score):
+TODAY'S CANDIDATES ({len(candidates)} stocks, ranked by score; scored on completed daily bars, entry at the live price):
 {chr(10).join(cand_lines)}
 
-Respond ONLY with a valid JSON object — no markdown fences, no extra text:
-{{
-  "market_read": "<2 sentences: current market tone and what it means for swing trades today>",
-  "picks": [
-    {{"symbol": "TICKER", "conviction": "high|medium|low",
-      "reason": "<1-2 sentences referencing indicators AND recent performance data>"}}
-  ],
-  "skip": [
-    {{"symbol": "TICKER", "reason": "<1 sentence why you'd pass on this one>"}}
-  ],
-  "overall_confidence": "high|medium|low",
-  "confidence_reason": "<one sentence>"
-}}
-
-Rules:
-- picks: select the top 3-5 by conviction. Downweight setups/sectors with poor recent win rate.
-- skip: list any candidates you'd avoid (sector exhaustion, poor setup history, overextension).
-  Only skip on setup/sector history when that setup/sector is clearly worse than the overall win rate —
-  if every category is weak, the history doesn't separate candidates, so judge on the indicators instead.
+How to answer:
+- picks: your top 3-5 by conviction, each with a 1-2 sentence reason that cites actual indicator values
+  and, where it applies, the performance data.
+- skip: candidates you would avoid (sector exhaustion, poor setup history, overextension), one sentence each.
+  Skip on setup/sector history only when that group is clearly worse than the overall average R. If every
+  group is weak, history doesn't separate the candidates, so judge on the indicators instead.
   Skipped stocks are moved to the back of the list and shown with your reason as a caution.
-- Be specific — cite actual numbers from the indicator data and performance stats.
-- A setup with 70%+ win rate recently deserves higher conviction than one at 40%.
+- market_read: 2 sentences on the current market tone and what it means for swing trades today.
+- overall_confidence with a one-sentence confidence_reason.
 """
 
     try:
         client   = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        response = client.messages.create(
-            model      = CLAUDE_MODEL,
-            max_tokens = 1024,
-            messages   = [{"role": "user", "content": prompt}],
+        # Structured output guarantees valid JSON in the schema. Server-side fallback re-runs
+        # the request on another model if this one declines it, instead of returning nothing.
+        response = client.beta.messages.create(
+            model=CLAUDE_MODEL,
+            max_tokens=16000,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            output_config={
+                "effort": CLAUDE_EFFORT,
+                "format": {"type": "json_schema", "schema": CLAUDE_OUTPUT_SCHEMA},
+            },
+            messages=[{"role": "user", "content": prompt}],
         )
-        text = response.content[0].text.strip()
-        # Strip accidental markdown fences
-        if text.startswith("```"):
-            text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
+        if response.stop_reason == "refusal":
+            print("  ⚠️ Claude declined the request — continuing without Claude ranking")
+            return {}
+        if response.stop_reason == "max_tokens":
+            print("  ⚠️ Claude hit max_tokens — continuing without Claude ranking")
+            return {}
+        text = next((b.text for b in response.content if b.type == "text"), "")
         return json.loads(text)
     except json.JSONDecodeError as e:
         print(f"  ⚠️ Claude JSON parse error: {e}")
         return {}
+    except anthropic.APIConnectionError as e:
+        print(f"  ⚠️ Claude API unreachable: {e}")
+        return {}
+    except anthropic.APIStatusError as e:
+        print(f"  ⚠️ Claude API error {e.status_code}: {e.message}")
+        return {}
     except Exception as e:
-        print(f"  ⚠️ Claude API error: {e}")
+        print(f"  ⚠️ Claude call failed: {e}")
         return {}
 
 
@@ -1593,13 +1714,12 @@ def run_agent():
     check_held_positions()
 
     # ---- Step 1: Market regime filters ----
-    if not market_is_bullish():
-        msg = (
-            f"📉 S&P below EMA50/EMA200 — cash only\n"
-            f"{datetime.now().strftime('%d %b %Y %H:%M')}"
-        )
-        send_telegram(msg)
-        return
+    # Weaker markets scan with smaller size and a higher score bar instead of stopping.
+    # The regime is shown in the scan summary / "no setups" message of every run.
+    regime, regime_label, regime_multiplier = get_market_regime()
+    active_threshold = SCORE_THRESHOLD + REGIME_THRESHOLD_BUMP[regime]
+    if regime != 'bull':
+        print(f"⚠️ {regime.capitalize()} mode — threshold raised to {active_threshold}, size ×{regime_multiplier}")
 
     vix = get_vix()
     if vix > 30:
@@ -1611,15 +1731,19 @@ def run_agent():
         )
         return
 
-    effective_risk = RISK_PER_TRADE * (0.5 if vix > 25 else 1.0)
+    # Combine regime + VIX multipliers for the final position size
+    effective_risk = RISK_PER_TRADE * regime_multiplier * (0.5 if vix > 25 else 1.0)
     vix_label      = f"Elevated ({vix:.0f}) — half size" if vix > 25 else f"Normal ({vix:.0f})"
 
     print("\nChecking market breadth...")
     breadth = get_market_breadth()
-    if breadth < 40:
+    # In bear mode low breadth is expected, so the floor drops to 15% to still catch
+    # sector-specific rallies; bull/caution keep the 40% floor.
+    breadth_floor = REGIME_BREADTH_FLOOR[regime]
+    if breadth < breadth_floor:
         msg = (
             f"⚠️ Market breadth WEAK ({breadth}%)\n"
-            f"Only {breadth}% of S&P stocks healthy.\n"
+            f"Only {breadth}% of S&P stocks healthy (floor {breadth_floor}% in {regime} mode).\n"
             f"Skipping — too risky.\n"
             f"{datetime.now().strftime('%d %b %Y %H:%M')}"
         )
@@ -1663,6 +1787,7 @@ def run_agent():
         return
     spy_df = spy_df.dropna()
     spy_df.columns = spy_df.columns.get_level_values(0)
+    spy_df, _ = completed_bars(spy_df)   # same bars as the stocks, for relative strength
 
     # ---- Step 5: Scan ----
     picks         = []
@@ -1705,7 +1830,8 @@ def run_agent():
             skipped_earn += 1
             continue
 
-        result = check_stock(stock, stock_frames.get(stock), spy_df, hot_sectors, sector_perf, active_sector_map, risk_pct=effective_risk)
+        result = check_stock(stock, stock_frames.get(stock), spy_df, hot_sectors, sector_perf, active_sector_map, risk_pct=effective_risk,
+                             threshold=active_threshold)
 
         if result:
             # Portfolio concentration check
@@ -1741,8 +1867,8 @@ def run_agent():
     if not picks:
         send_telegram(
             f"🔍 US Scan — {datetime.now().strftime('%d %b %Y %H:%M')}\n"
-            f"Market bullish | Breadth:{breadth_label} ({breadth}%)\n"
-            f"No high-quality setups found — wait for next scan."
+            f"S&P: {regime_label} | Breadth:{breadth_label} ({breadth}%)\n"
+            f"No setups cleared the score bar ({active_threshold}+, breakouts {active_threshold - 4}+) — wait for next scan."
         )
         return
 
@@ -1771,7 +1897,7 @@ def run_agent():
 
     # ---- Step 6c: Claude reasoning layer ----
     market_ctx = {
-        "regime":        "Bullish (EMA50 + EMA200)",
+        "regime":        regime_label,
         "vix_label":     vix_label,
         "breadth_label": breadth_label,
         "breadth":       breadth,
@@ -1818,7 +1944,7 @@ def run_agent():
             time.sleep(0.3)
         # Skip 15-min for momentum alerts — they're already in motion
         if CHECK_15MIN and not pick.get('MomentumAlert'):
-            ok, reason = passes_15min_check(sym, pick['Entry'])
+            ok, reason = passes_15min_check(sym, pick['SignalClose'])
             confirmed_map[sym] = (ok, reason)
             print(f"  {'✅' if ok else '❌'} {sym} 15m: {reason}")
             time.sleep(0.5)
@@ -1839,7 +1965,7 @@ def run_agent():
     send_telegram(
         f"📊 US PRO SCAN — {datetime.now().strftime('%d %b %Y %H:%M')}\n"
         f"{'='*34}\n"
-        f"S&P    : Bullish (EMA50 + EMA200)\n"
+        f"S&P    : {regime_label}\n"
         f"VIX    : {vix_label}\n"
         f"Breadth: {breadth_label} ({breadth}%)\n"
         f"Hot    : {hot_str}\n"
@@ -1891,7 +2017,7 @@ def run_agent():
             f"Sector Mom: 1D {pick['SectorDay']} | 1W {pick['SectorWeek']}\n"
             f"{news_block}\n"
             f"{conf_block}\n"
-            f"Entry   : ${pick['Entry']}\n"
+            f"Entry   : ${pick['Entry']} (signal close ${pick['SignalClose']})\n"
             f"Stop    : ${pick['Stop']}\n"
             f"Target  : ${pick['Target']}\n"
             f"Size    : {pick['Size']} shares\n"
@@ -1934,7 +2060,7 @@ def run_agent():
             f"⚠️ Below quality threshold — HIGHER RISK / SMALLER SIZE\n"
             f"{'='*34}\n"
             f"Setup    : {pick['Setup']}\n"
-            f"Score    : {pick['Score']} (quality bar: {SCORE_THRESHOLD})\n"
+            f"Score    : {pick['Score']} (quality bar: {active_threshold})\n"
             f"RVOL     : {pick['RVOL']}x | RSI: {pick['RSI']} | Move: {pick['Move3d']}\n"
             f"Extension: {pick['Extension']}\n"
             f"Sector Mom: 1D {pick['SectorDay']} | 1W {pick['SectorWeek']}\n"

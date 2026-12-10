@@ -262,7 +262,9 @@ def simulate_trade(df, signal_idx, rr_ratio=RR_RATIO):
     exit_price  = float(df['Close'].iloc[min(entry_idx + MAX_HOLD_DAYS - 1, len(df)-1)])
     exit_bar    = MAX_HOLD_DAYS
 
-    for i in range(1, MAX_HOLD_DAYS + 1):
+    # Walk from the entry bar itself: a stock bought at the open can hit its stop that
+    # same day (the loop used to start the day after, which hid those losses)
+    for i in range(0, MAX_HOLD_DAYS):
         bar_idx = entry_idx + i
         if bar_idx >= len(df):
             break
@@ -270,15 +272,17 @@ def simulate_trade(df, signal_idx, rr_ratio=RR_RATIO):
         lo = float(df['Low'].iloc[bar_idx])
 
         # Both in same bar: conservative — assume stop hit first
+        # Gaps fill at the open, as in the live outcome tracking
+        op = float(df['Open'].iloc[bar_idx])
         if lo <= stop:
             outcome    = "STOPPED"
-            exit_price = stop
-            exit_bar   = i
+            exit_price = min(op, stop)
+            exit_bar   = i + 1
             break
         if hi >= target:
             outcome    = "TARGET"
-            exit_price = target
-            exit_bar   = i
+            exit_price = max(op, target)
+            exit_bar   = i + 1
             break
 
     r_multiple = (exit_price - entry) / risk if risk > 0 else 0
