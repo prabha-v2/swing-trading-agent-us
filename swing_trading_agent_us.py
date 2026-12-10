@@ -2000,6 +2000,11 @@ def run_agent():
         news_warn = "\n⚠️ NEGATIVE NEWS — review headlines before entering" if ns <= -2 else ""
         ext_warn  = f"\n⚠️ {pick['Extension']}" if pick['Extension'].startswith("⚠️") else ""
         caution   = f"\n⚠️ Claude caution: {skip_map[sym]}" if sym in skip_map else ""
+        # The size already includes the regime/VIX cut — say so, so it isn't reduced twice
+        size_mult = effective_risk / RISK_PER_TRADE
+        size_note = (f"\nℹ️ Size already cut to ×{size_mult:g} ({regime} market"
+                     f"{', high VIX' if vix > 25 else ''}) — buy the quantity shown"
+                     if size_mult < 1 else "")
 
         msg = (
             f"{'='*34}\n"
@@ -2020,12 +2025,11 @@ def run_agent():
             f"Entry   : ${pick['Entry']} (signal close ${pick['SignalClose']})\n"
             f"Stop    : ${pick['Stop']}\n"
             f"Target  : ${pick['Target']}\n"
-            f"Size    : {pick['Size']} shares\n"
-            f"Invested: ${int(pick['Invested']):,} ({pick['AcctPct']}%)\n"
-            f"Risk    : ${int(pick['Risk$']):,}\n"
-            f"Reward  : ${int(pick['Reward$']):,}\n"
-            f"RR      : 1:{rr}\n"
+            f"👉 BUY  : {pick['Size']} shares ≈ ${int(pick['Invested']):,} ({pick['AcctPct']}% of capital)\n"
+            f"Max loss: ${int(pick['Risk$']):,} if the stop is hit\n"
+            f"Reward  : ${int(pick['Reward$']):,} at target (1:{rr})\n"
             f"Max hold: {MAX_HOLD_DAYS} days — sell if neither stop nor target hit"
+            f"{size_note}"
             f"{caution}"
             f"{news_warn}"
             f"{ext_warn}\n"
@@ -2053,6 +2057,9 @@ def run_agent():
         if headlines:
             news_block += f"\n  → {headlines[0][:60]}"
         news_warn = "\n⚠️ NEGATIVE NEWS — review before entering" if ns <= -2 else ""
+        # Momentum alerts are below the quality bar: buy half the normal quantity
+        half      = max(pick['Size'] // 2, 1)
+        half_risk = pick['Risk$'] * half / pick['Size'] if pick['Size'] else 0
 
         msg = (
             f"{'='*34}\n"
@@ -2068,9 +2075,8 @@ def run_agent():
             f"Entry   : ${pick['Entry']}\n"
             f"Stop    : ${pick['Stop']}\n"
             f"Target  : ${pick['Target']}\n"
-            f"Size    : {pick['Size']} shares (consider ½ size)\n"
-            f"Risk    : ${int(pick['Risk$']):,}\n"
-            f"RR      : 1:{rr}\n"
+            f"👉 BUY  : {half} shares ≈ ${int(half * pick['Entry']):,} (half size — momentum alert)\n"
+            f"Max loss: ${int(half_risk):,} if the stop is hit | RR 1:{rr}\n"
             f"Max hold: {MAX_HOLD_DAYS} days — sell if neither stop nor target hit"
             f"{news_warn}\n"
             f"{'='*34}"
