@@ -621,3 +621,6 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-11,MMYT,OTHER,Volume Breakout,24,60.2,53.09,74.42,10,602,71,142,2.0,Neutral,Yes,,,,,
 2026-12-14,BEP,OTHER,Trend Continuation,29,35.0,31.99,41.01,12,420,36,72,2.0,Neutral,Yes,,,,,
 2026-12-16,CCI,XLRE,EMA20 Pullback,27,85.49,80.33,95.82,14,1197,72,145,2.01,Neutral,No,,,,,
+2026-12-16,SBAC,XLRE,EMA20 Pullback,27,184.03,171.1,209.9,5,920,65,129,1.98,Neutral,Yes,,,,,
+2026-12-16,LH,XLV,EMA20 Pullback,27,379.7,361.8,415.5,4,1519,72,143,1.99,Neutral,Yes,,,,,
+2026-12-16,WOR,OTHER,Volume Breakout,26,64.95,57.63,79.59,10,649,73,146,2.0,Neutral,Yes,,,,,
