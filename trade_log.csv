@@ -626,3 +626,5 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-16,WOR,OTHER,Volume Breakout,26,64.95,57.63,79.59,10,649,73,146,2.0,Neutral,Yes,,,,,
 2026-12-17,UDR,XLRE,EMA20 Pullback,29,36.78,35.31,39.72,51,1876,75,150,2.0,Neutral,Yes,,,,,
 2026-12-17,DGX,XLV,EMA20 Pullback,27,268.71,254.74,296.65,5,1344,70,140,2.0,Neutral,Yes,,,,,
+2026-12-17,VZ,XLC,EMA20 Pullback,28,48.47,45.78,53.84,27,1309,73,145,1.99,Neutral,Yes,,,,,
+2026-12-17,DG,XLP,EMA20 Pullback,30,140.44,128.85,163.63,6,843,70,139,1.99,Neutral,Yes,,,,,
