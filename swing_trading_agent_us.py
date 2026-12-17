@@ -50,7 +50,11 @@ CLAUDE_EFFORT     = "high"
 # has already run this far above the signal close, or fallen this far below it.
 MAX_CHASE_PCT     = 0.03
 MAX_FADE_PCT      = 0.04
-ET                = ZoneInfo("America/New_York")
+# A breakout that has already given back this much of its signal close is failing, not a
+# better price; pullback setups keep MAX_FADE_PCT, since buying the dip is their point.
+MAX_FADE_PCT_BREAKOUT = 0.02
+BREAKOUT_SETUPS   = {"ATH Breakout", "Squeeze Breakout", "Volume Breakout"}
+ET               = ZoneInfo("America/New_York")
 US_CLOSE_ET       = (16, 0)       # a daily bar is complete after this time
 
 # =========================================
@@ -762,6 +766,23 @@ TRADE_LOG_FIELDS = [
     'outcome', 'outcome_date', 'exit_price', 'pnl_usd', 'pnl_pct'
 ]
 
+def get_open_signal_symbols():
+    """Symbols with a logged signal that has not closed yet.
+
+    The scan leaves these out: they were already alerted and the log tracks them at the
+    original entry and stop. Re-alerting one as a fresh BUY at the live price (CCI, four
+    times on 16-Dec) showed an entry, stop and size that nothing was tracking.
+    """
+    if not Path(TRADE_LOG_FILE).exists():
+        return set()
+    try:
+        with open(TRADE_LOG_FILE, newline='') as f:
+            return {r['symbol'] for r in csv.DictReader(f)
+                    if r.get('symbol') and not (r.get('outcome') or '').strip()}
+    except Exception as e:
+        print(f"⚠️ Could not read trade log: {e}")
+        return set()
+
 def log_picks(picks, confirmed_map, sentiment_map):
     """Append picks to trade_log.csv.
 
@@ -1294,10 +1315,13 @@ def check_stock(symbol, df, spy_df, hot_sectors, sector_perf, active_sector_map,
         # points (22 → 18) catches early-stage breakouts that haven't yet built a
         # clean EMA stack but have the volume and price proof.
         # `threshold` is SCORE_THRESHOLD plus the market-regime bump (see run_agent).
-        if setup_type in ("Volume Breakout", "ATH Breakout", "Squeeze Breakout"):
+        if setup_type in BREAKOUT_SETUPS:
             effective_threshold = threshold - 4
         else:
             effective_threshold = threshold
+
+        if setup_type in BREAKOUT_SETUPS and drift < -MAX_FADE_PCT_BREAKOUT:
+            return None   # the breakout is failing intraday
 
         # Momentum alert: high-volume breakout near 52w high with a minimum sanity
         # score — flagged even if it doesn't reach the effective_threshold. Sent as
@@ -1765,7 +1789,8 @@ def run_agent():
 
     # Combine regime + VIX multipliers for the final position size
     effective_risk = RISK_PER_TRADE * regime_multiplier * (0.5 if vix > 25 else 1.0)
-    vix_label      = f"Elevated ({vix:.0f}) — half size" if vix > 25 else f"Normal ({vix:.0f})"
+    # One decimal: rounded to a whole number, 24.6 read "Normal (25)" and 25.1 "Elevated (25)"
+    vix_label      = f"Elevated ({vix:.1f}) — half size" if vix > 25 else f"Normal ({vix:.1f})"
 
     print("\nChecking market breadth...")
     breadth = get_market_breadth()
@@ -1829,8 +1854,10 @@ def run_agent():
     skipped_earn  = 0
     skipped_corr  = 0
     skipped_port  = 0
+    open_signals  = get_open_signal_symbols()
+    skipped_open  = 0
 
-    print(f"\nScanning {len(all_stocks)} stocks...")
+    print(f"\nScanning {len(all_stocks)} stocks ({len(open_signals)} with an open signal are left out)...")
 
     # Batch-download 2y price history for the ENTIRE (now S&P-500-sized) universe in
     # one pass (a handful of chunked/threaded calls) instead of one download per
@@ -1841,6 +1868,9 @@ def run_agent():
     print(f"  Got price data for {len(stock_frames)}/{len(all_stocks)} symbols.")
 
     for stock in all_stocks:
+        if stock in open_signals:
+            skipped_open += 1
+            continue
         if not passes_fundamental_filter(stock):
             skipped_fund += 1
             continue
@@ -1851,6 +1881,12 @@ def run_agent():
         time.sleep(0.15)
 
         etf = active_sector_map.get(stock, "OTHER")
+        # Bear mode promises sector leaders only, and leadership is checked on the sector
+        # ETF; a stock with no sector (mostly injected top movers, e.g. WOR 16-Dec) has
+        # nothing to check, so it used to pass unchecked.
+        if regime == 'bear' and etf == "OTHER":
+            skipped_sec += 1
+            continue
         if etf not in {"OTHER","GLD","SLV"}:
             if etf not in sector_strength_cache:
                 sector_strength_cache[etf] = sector_is_strong(etf)
@@ -1893,7 +1929,7 @@ def run_agent():
     print(f"\n{'='*55}")
     print(f"Scanned:{len(all_stocks)} Fund❌:{skipped_fund} "
           f"Sector❌:{skipped_sec} Earn❌:{skipped_earn} "
-          f"Corr❌:{skipped_corr} Port❌:{skipped_port} ✅:{len(picks)}")
+          f"Corr❌:{skipped_corr} Port❌:{skipped_port} Open:{skipped_open} ✅:{len(picks)}")
     print(f"{'='*55}")
 
     if not picks:
@@ -2003,7 +2039,8 @@ def run_agent():
         f"Hot    : {hot_str}\n"
         f"Portfolio: {pos_str} | Heat: {total_heat:.0%}\n"
         f"Universe : {len(all_stocks)} stocks scanned\n"
-        f"Quality  : {len(regular_picks)} setups | Momentum: {len(momentum_only)} alerts"
+        f"Open signals: {len(open_signals)} (not re-sent)\n"
+        f"Quality  : {len(regular_picks)} new setups | Momentum: {len(momentum_only)} alerts"
         f"{claude_summary}"
     )
 
