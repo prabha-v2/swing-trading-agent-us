@@ -633,3 +633,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-18,DPZ,XLY,EMA20 Pullback,29,368.28,346.41,412.02,3,1105,66,131,1.98,Neutral,No,,,,,
 2026-12-18,WMB,XLE,EMA20 Pullback,28,72.11,66.94,82.44,14,1010,72,145,2.01,Neutral,Yes,,,,,
 2026-12-18,PG,XLP,EMA20 Pullback,29,174.31,167.82,187.28,11,1917,71,143,2.01,Neutral,Yes,,,,,
+2026-12-21,DIS,XLC,EMA20 Pullback,30,129.0,122.37,142.25,11,1419,73,146,2.0,Neutral,Yes,,,,,
+2026-12-21,ECHO,XLC,Volume Breakout,24,102.17,91.09,124.32,6,613,66,133,2.02,Neutral,Yes,,,,,
+2026-12-21,HCA,XLV,EMA20 Pullback,28,488.84,454.66,557.19,2,978,68,137,2.01,Neutral,Yes,,,,,
+2026-12-21,CCL,XLY,Squeeze Breakout,36,31.33,28.17,37.67,23,721,73,146,2.0,Neutral,Yes,,,,,
+2026-12-21,DOC,XLRE,EMA20 Pullback,27,20.22,19.06,22.55,64,1294,75,149,1.99,Neutral,Yes,,,,,
