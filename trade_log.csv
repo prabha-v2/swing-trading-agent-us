@@ -658,3 +658,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-22,WELL,XLRE,EMA20 Pullback,29,258.48,246.1,283.25,6,1551,74,149,2.01,Neutral,Yes,,,,,
 2026-12-22,VLO,XLE,Squeeze Breakout,28,365.69,331.63,433.82,2,731,68,136,2.0,Neutral,Yes,,,,,
 2026-12-23,LNG,XLE,EMA20 Pullback,25,312.39,291.75,353.66,7,2187,144,289,2.01,Neutral,No,,,,,
+2026-12-23,REGN,XBI,EMA20 Pullback,28,1043.34,983.9,1162.22,4,4173,238,476,2.0,Neutral,No,,,,,
+2026-12-23,IMVT,OTHER,EMA20 Pullback,26,36.37,32.38,44.34,75,2728,299,598,2.0,Neutral,Yes,,,,,
+2026-12-23,TSN,XLP,EMA20 Pullback,27,63.1,59.54,70.23,71,4480,253,506,2.0,Neutral,No,,,,,
+2026-12-23,OKE,XLE,EMA20 Pullback,26,93.24,86.02,107.68,41,3823,296,592,2.0,Neutral,No,,,,,
+2026-12-23,OMC,XLC,EMA20 Pullback,23,89.52,82.48,103.59,42,3760,296,591,2.0,Neutral,No,,,,,
