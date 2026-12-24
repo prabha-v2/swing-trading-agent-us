@@ -683,3 +683,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-24,INVH,XLRE,EMA20 Pullback,25,28.29,27.03,30.81,159,4498,200,400,2.0,Neutral,Yes,,,,,
 2026-12-24,NDAQ,XLF,EMA20 Pullback,22,115.11,107.93,129.47,39,4489,280,560,2.0,Neutral,Yes,,,,,
 2026-12-24,MRSH,XLF,EMA20 Pullback,27,214.02,203.15,235.76,21,4494,228,457,2.0,Neutral,Yes,,,,,
+2026-12-24,HII,ITA,Squeeze Breakout,27,322.18,298.07,370.4,12,3866,289,579,2.0,Neutral,Yes,,,,,
+2026-12-24,GE,XLI,Trend Continuation,25,360.12,330.53,419.29,10,3601,296,592,2.0,Neutral,Yes,,,,,
+2026-12-24,ALL,XLF,EMA20 Pullback,24,264.27,247.06,298.69,17,4493,293,585,2.0,Neutral,Yes,,,,,
+2026-12-24,GRMN,XLY,EMA20 Pullback,24,285.71,267.0,323.13,15,4286,281,561,2.0,Neutral,Yes,,,,,
+2026-12-24,PEP,XLP,EMA20 Pullback,25,141.93,133.89,158.01,31,4400,249,498,2.0,Neutral,Yes,,,,,
