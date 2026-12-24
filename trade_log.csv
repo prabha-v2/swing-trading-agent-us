@@ -678,3 +678,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-24,ITA,ITA,EMA20 Pullback,25,75.93,71.53,84.73,59,4480,260,519,2.0,N/A,Yes,,,,,
 2026-12-24,EXR,XLRE,EMA20 Pullback,26,158.89,150.74,175.2,28,4449,228,457,2.0,Neutral,Yes,,,,,
 2026-12-24,MCD,XLY,EMA20 Pullback,23,286.26,274.8,309.17,15,4294,172,344,2.0,Neutral,Yes,,,,,
+2026-12-24,ISRG,XLV,EMA20 Pullback,24,438.28,400.89,513.06,8,3506,299,598,2.0,Neutral,Yes,,,,,
+2026-12-24,BSX,XLV,Squeeze Breakout,24,47.05,42.89,55.36,72,3388,299,598,2.0,Neutral,Yes,,,,,
+2026-12-24,INVH,XLRE,EMA20 Pullback,25,28.29,27.03,30.81,159,4498,200,400,2.0,Neutral,Yes,,,,,
+2026-12-24,NDAQ,XLF,EMA20 Pullback,22,115.11,107.93,129.47,39,4489,280,560,2.0,Neutral,Yes,,,,,
+2026-12-24,MRSH,XLF,EMA20 Pullback,27,214.02,203.15,235.76,21,4494,228,457,2.0,Neutral,Yes,,,,,
