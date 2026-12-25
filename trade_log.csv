@@ -698,3 +698,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-25,CPRT,XLI,Trend Continuation,23,34.14,31.71,38.99,123,4199,298,597,2.0,Neutral,Yes,,,,,
 2026-12-25,ABBV,XBI,EMA20 Pullback,25,292.62,275.78,326.3,15,4389,253,505,2.0,Neutral,Yes,,,,,
 2026-12-25,GILD,XBI,Trend Continuation,24,163.33,151.41,187.17,25,4083,298,596,2.0,Neutral,Yes,,,,,
+2026-12-25,DTE,XLU,EMA20 Pullback,24,137.79,131.2,150.97,32,4409,211,422,2.0,Neutral,No,,,,,
+2026-12-25,CSX,XLI,EMA20 Pullback,22,49.51,46.47,55.6,90,4456,274,548,2.0,Neutral,Yes,,,,,
+2026-12-25,CMS,XLU,EMA20 Pullback,22,70.95,67.66,77.52,63,4470,207,414,2.0,Neutral,No,,,,,
+2026-12-25,EG,XLF,EMA20 Pullback,22,403.25,382.06,445.63,11,4436,233,466,2.0,Neutral,Yes,,,,,
+2026-12-25,MGNI,OTHER,ATH Breakout,23,33.27,29.77,40.27,85,2828,298,595,2.0,Neutral,Yes,,,,,
