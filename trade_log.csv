@@ -708,3 +708,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-25,EMR,XLI,EMA20 Pullback,22,164.39,151.83,189.51,23,3781,289,578,2.0,Neutral,Yes,,,,,
 2026-12-25,CPT,XLRE,EMA20 Pullback,22,101.76,96.61,112.05,44,4477,226,453,2.0,Neutral,Yes,,,,,
 2026-12-25,MSCI,XLF,EMA20 Pullback,24,654.05,619.77,722.62,6,3924,206,411,2.0,Neutral,Yes,,,,,
+2026-12-25,ETR,XLU,EMA20 Pullback,22,106.73,100.53,119.13,42,4483,260,521,2.0,Neutral,Yes,,,,,
+2026-12-25,SPGI,XLF,EMA20 Pullback,27,470.15,440.68,529.09,9,4231,265,530,2.0,Neutral,Yes,,,,,
+2026-12-25,GEHC,XLV,EMA20 Pullback,22,79.63,75.06,88.77,56,4459,256,512,2.0,Neutral,Yes,,,,,
+2026-12-25,MAA,XLRE,EMA20 Pullback,24,123.54,117.32,135.98,36,4447,224,448,2.0,Neutral,Yes,,,,,
+2026-12-25,AJG,XLF,EMA20 Pullback,23,286.67,268.48,323.05,15,4300,273,546,2.0,Neutral,Yes,,,,,
