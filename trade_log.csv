@@ -703,3 +703,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-25,CMS,XLU,EMA20 Pullback,22,70.95,67.66,77.52,63,4470,207,414,2.0,Neutral,No,,,,,
 2026-12-25,EG,XLF,EMA20 Pullback,22,403.25,382.06,445.63,11,4436,233,466,2.0,Neutral,Yes,,,,,
 2026-12-25,MGNI,OTHER,ATH Breakout,23,33.27,29.77,40.27,85,2828,298,595,2.0,Neutral,Yes,,,,,
+2026-12-25,EIX,XLU,EMA20 Pullback,23,64.84,60.66,73.2,69,4474,288,577,2.0,Neutral,Yes,,,,,
+2026-12-25,DUK,XLU,EMA20 Pullback,23,129.14,123.89,139.64,34,4391,178,357,2.01,Neutral,No,,,,,
+2026-12-25,EMR,XLI,EMA20 Pullback,22,164.39,151.83,189.51,23,3781,289,578,2.0,Neutral,Yes,,,,,
+2026-12-25,CPT,XLRE,EMA20 Pullback,22,101.76,96.61,112.05,44,4477,226,453,2.0,Neutral,Yes,,,,,
+2026-12-25,MSCI,XLF,EMA20 Pullback,24,654.05,619.77,722.62,6,3924,206,411,2.0,Neutral,Yes,,,,,
