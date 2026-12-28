@@ -718,3 +718,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-28,WEC,XLU,EMA20 Pullback,22,118.43,113.49,128.29,37,4382,182,365,2.01,Neutral,No,,,,,
 2026-12-28,PSA,XLRE,EMA20 Pullback,22,328.6,313.22,359.34,13,4272,200,400,2.0,Neutral,Yes,,,,,
 2026-12-28,CRL,XLV,Trend Continuation,23,358.77,323.29,429.71,8,2870,284,568,2.0,Neutral,Yes,,,,,
+2026-12-28,VTR,XLRE,EMA20 Pullback,27,92.78,87.08,104.18,48,4453,274,547,2.0,Neutral,No,,,,,
+2026-12-28,MCK,XLV,EMA20 Pullback,23,1096.7,1036.71,1216.68,4,4387,240,480,2.0,Neutral,Yes,,,,,
+2026-12-28,MDT,XLV,EMA20 Pullback,22,94.12,88.95,104.47,47,4424,243,486,2.0,Neutral,No,,,,,
+2026-12-28,CTAS,XLI,EMA20 Pullback,23,230.29,216.64,257.59,19,4376,259,519,2.0,Neutral,Yes,,,,,
+2026-12-28,EXPD,XLI,EMA20 Pullback,22,204.47,193.08,227.25,22,4498,251,501,2.0,Neutral,Yes,,,,,
