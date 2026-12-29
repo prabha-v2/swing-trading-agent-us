@@ -747,3 +747,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-29,UNP,XLI,EMA20 Pullback,22,292.79,277.41,323.55,15,4392,231,461,2.0,Neutral,Yes,,,,,
 2026-12-29,UPS,XLI,EMA20 Pullback,26,115.67,108.65,129.71,38,4395,267,534,2.0,Neutral,Yes,,,,,
 2026-12-29,WM,XLI,EMA20 Pullback,26,243.03,231.78,265.52,18,4375,202,405,2.0,Neutral,Yes,,,,,
+2026-12-29,BDX,XLV,EMA20 Pullback,28,214.39,202.11,238.95,20,4288,246,491,2.0,Neutral,Yes,,,,,
+2026-12-29,EOG,XLE,EMA20 Pullback,23,150.44,140.36,170.61,29,4363,292,585,2.0,Neutral,No,,,,,
+2026-12-29,KIM,XLRE,EMA20 Pullback,26,25.18,24.15,27.24,178,4482,183,366,2.0,Neutral,Yes,,,,,
+2026-12-29,WMT,XLP,EMA20 Pullback,25,124.61,118.44,136.95,36,4486,222,444,2.0,Neutral,Yes,,,,,
+2026-12-29,ECL,XLB,EMA20 Pullback,25,306.71,289.41,341.31,14,4294,242,484,2.0,Neutral,Yes,,,,,
