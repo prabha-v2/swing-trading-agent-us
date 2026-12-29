@@ -733,3 +733,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-28,ELV,XLV,EMA20 Pullback,24,390.14,360.05,450.32,9,3511,271,542,2.0,Neutral,No,,,,,
 2026-12-28,TRMD,OTHER,Trend Continuation,29,39.51,35.85,46.83,81,3200,296,593,2.0,Neutral,Yes,,,,,
 2026-12-28,CVX,XLE,EMA20 Pullback,25,213.22,200.68,238.3,21,4478,263,527,2.0,Neutral,Yes,,,,,
+2026-12-29,FDX,XLI,EMA20 Pullback,23,315.65,296.45,354.05,14,4419,269,538,2.0,Neutral,Yes,,,,,
+2026-12-29,COP,XLE,EMA20 Pullback,23,139.13,129.78,157.83,32,4452,299,598,2.0,Neutral,Yes,,,,,
+2026-12-29,MO,XLP,EMA20 Pullback,25,77.25,72.48,86.77,58,4480,276,552,2.0,Neutral,No,,,,,
+2026-12-29,DUOL,XLC,EMA20 Pullback,24,169.71,149.83,209.48,15,2546,298,597,2.0,Neutral,Yes,,,,,
+2026-12-29,SBUX,XLY,EMA20 Pullback,26,107.86,100.96,121.66,41,4422,283,566,2.0,Neutral,Yes,,,,,
