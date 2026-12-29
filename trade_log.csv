@@ -738,3 +738,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-29,MO,XLP,EMA20 Pullback,25,77.25,72.48,86.77,58,4480,276,552,2.0,Neutral,No,,,,,
 2026-12-29,DUOL,XLC,EMA20 Pullback,24,169.71,149.83,209.48,15,2546,298,597,2.0,Neutral,Yes,,,,,
 2026-12-29,SBUX,XLY,EMA20 Pullback,26,107.86,100.96,121.66,41,4422,283,566,2.0,Neutral,Yes,,,,,
+2026-12-29,PH,XLI,EMA20 Pullback,25,957.1,897.14,1077.02,4,3828,240,480,2.0,Neutral,Yes,,,,,
+2026-12-29,DAL,XLI,EMA20 Pullback,22,83.05,76.41,96.32,45,3737,299,597,2.0,Neutral,No,,,,,
+2026-12-29,APA,XLE,Trend Continuation,22,43.0,38.97,51.05,74,3182,298,596,2.0,Neutral,Yes,,,,,
+2026-12-29,PGR,XLF,EMA20 Pullback,23,231.38,219.25,255.63,19,4396,230,461,2.0,Neutral,No,,,,,
+2026-12-29,KO,XLP,EMA20 Pullback,23,94.5,91.04,101.41,47,4442,162,325,2.01,Neutral,No,,,,,
