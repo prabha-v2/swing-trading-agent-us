@@ -745,3 +745,5 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-29,KO,XLP,EMA20 Pullback,23,94.5,91.04,101.41,47,4442,162,325,2.01,Neutral,No,,,,,
 2026-12-29,RSG,XLI,EMA20 Pullback,25,250.85,240.37,271.82,17,4265,178,356,2.0,Neutral,Yes,,,,,
 2026-12-29,UNP,XLI,EMA20 Pullback,22,292.79,277.41,323.55,15,4392,231,461,2.0,Neutral,Yes,,,,,
+2026-12-29,UPS,XLI,EMA20 Pullback,26,115.67,108.65,129.71,38,4395,267,534,2.0,Neutral,Yes,,,,,
+2026-12-29,WM,XLI,EMA20 Pullback,26,243.03,231.78,265.52,18,4375,202,405,2.0,Neutral,Yes,,,,,
