@@ -762,3 +762,7 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-30,WRB,XLF,EMA20 Pullback,23,74.81,71.0,82.43,60,4489,229,457,2.0,Neutral,No,,,,,
 2026-12-30,JNJ,XLV,Squeeze Setup,22,258.53,246.98,281.63,17,4395,196,393,2.01,Neutral,No,,,,,
 2026-12-30,CNC,XLV,EMA20 Pullback,23,64.56,57.82,78.02,44,2840,296,592,2.0,Neutral,No,,,,,
+2026-12-30,STLD,XLB,EMA20 Pullback,24,225.8,205.22,266.96,14,3161,288,576,2.0,Neutral,No,,,,,
+2026-12-30,WAT,XLV,EMA20 Pullback,22,483.69,454.63,541.81,9,4353,262,523,2.0,Neutral,Yes,,,,,
+2026-12-30,PWR,XLI,EMA20 Pullback,22,663.37,598.33,793.45,4,2653,260,520,2.0,Neutral,No,,,,,
+2026-12-30,VLTO,XLI,EMA20 Pullback,22,117.5,112.79,126.92,38,4465,179,358,2.0,Neutral,No,,,,,
