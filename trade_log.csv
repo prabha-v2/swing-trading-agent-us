@@ -752,3 +752,8 @@ date,symbol,sector,setup,score,entry,stop,target,size,invested,risk_usd,reward_u
 2026-12-29,KIM,XLRE,EMA20 Pullback,26,25.18,24.15,27.24,178,4482,183,366,2.0,Neutral,Yes,,,,,
 2026-12-29,WMT,XLP,EMA20 Pullback,25,124.61,118.44,136.95,36,4486,222,444,2.0,Neutral,Yes,,,,,
 2026-12-29,ECL,XLB,EMA20 Pullback,25,306.71,289.41,341.31,14,4294,242,484,2.0,Neutral,Yes,,,,,
+2026-12-30,SO,XLU,EMA20 Pullback,24,93.84,90.45,100.62,47,4410,159,319,2.01,Neutral,Yes,,,,,
+2026-12-30,BALL,XLB,EMA20 Pullback,23,65.64,61.38,74.16,68,4464,290,579,2.0,Neutral,Yes,,,,,
+2026-12-30,CB,XLF,EMA20 Pullback,22,364.49,347.84,397.81,12,4374,200,400,2.0,Neutral,Yes,,,,,
+2026-12-30,LIN,XLB,EMA20 Pullback,23,511.38,489.57,554.99,8,4091,174,349,2.01,Neutral,Yes,,,,,
+2026-12-30,PSX,XLE,Trend Continuation,23,260.09,240.01,300.25,14,3641,281,562,2.0,Neutral,Yes,,,,,
